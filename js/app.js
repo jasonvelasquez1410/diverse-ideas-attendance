@@ -4751,12 +4751,16 @@ document.addEventListener('DOMContentLoaded', () => {
     store.updateRequestStatus(reqId, 'Approved');
     showToast('Application Approved successfully!', 'success');
     renderLeavesAndRequests();
+    renderAll();
+    if (typeof renderPaydayWidgets === 'function') renderPaydayWidgets();
   };
 
   window.rejectRequest = function(reqId) {
     store.updateRequestStatus(reqId, 'Rejected');
     showToast('Application Rejected.', 'info');
     renderLeavesAndRequests();
+    renderAll();
+    if (typeof renderPaydayWidgets === 'function') renderPaydayWidgets();
   };
 
   // ==========================================

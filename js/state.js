@@ -1712,7 +1712,30 @@ class Store {
     const req = this.state.requests.find(r => r.id === reqId);
     if (req) {
       req.status = status;
-      this.saveState();
+
+      // Immediately recalculate matching attendance records when an Overtime request is approved/rejected
+      if (req.type === 'Overtime' && Array.isArray(this.state.attendanceRecords)) {
+        const targetDate = req.startDate || req.date;
+        this.state.attendanceRecords.forEach(rec => {
+          if (rec.developerId === req.developerId && rec.date === targetDate && rec.startTime && rec.endTime) {
+            const rendered = this.calculateShiftRenderedTime({
+              startTime: rec.startTime,
+              endTime: rec.endTime,
+              breakDurationMinutes: rec.breakDurationMinutes || 0,
+              developerId: rec.developerId,
+              date: rec.date,
+              workLocation: rec.workLocation || 'onsite'
+            });
+            rec.workedMinutes = rendered.workedMinutes;
+            rec.breakDurationMinutes = rendered.breakMinutes;
+            rec.totalEarnings = rendered.totalEarnings;
+            if (!rec.hourlyRate) rec.hourlyRate = rendered.hourlyRate;
+          }
+        });
+      }
+
+      this.saveState(true);
+      this.postStateToServer(this.state);
     }
   }
 
