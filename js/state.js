@@ -643,9 +643,14 @@ class Store {
         effectiveStart = officialShiftStart;
       }
 
-      // 2. Late Time OUT rule: Clamped to 05:00 PM (17:00) unless approved OT request exists
-      let allowedEnd = officialShiftEnd;
-      
+      // 2. Late Time OUT rule: Allow making up late Time IN past official shift end up to a full regular shift (e.g. 8 hrs),
+      // and extend further if an approved Overtime request exists.
+      const officialShiftDurationMs = Math.max(0, officialShiftEnd.getTime() - officialShiftStart.getTime());
+      const baseAllowedEnd = effectiveStart > officialShiftStart
+        ? new Date(effectiveStart.getTime() + officialShiftDurationMs)
+        : officialShiftEnd;
+      let allowedEnd = baseAllowedEnd;
+
       // Check for approved Overtime request
       const recDate = date || (startTime ? this.getLocalDateStr(start) : this.getLocalDateStr());
       const requests = (this.state && Array.isArray(this.state.requests)) ? this.state.requests : [];
@@ -658,11 +663,11 @@ class Store {
 
       if (approvedOtReq) {
         const otHours = parseFloat(approvedOtReq.hours) || 0;
-        allowedEnd = new Date(officialShiftEnd.getTime() + (otHours * 3600000));
+        allowedEnd = new Date(baseAllowedEnd.getTime() + (otHours * 3600000));
       }
 
-      // Clamping logic: only clamp end if shift started before allowedEnd
-      if (effectiveStart < allowedEnd) {
+      // Clamping logic: only clamp end if shift started before official shift end
+      if (effectiveStart < officialShiftEnd) {
         if (end > allowedEnd) {
           effectiveEnd = allowedEnd;
         }
