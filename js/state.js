@@ -777,10 +777,18 @@ class Store {
         seenKeyMap.set(sessionKey, rec);
       } else {
         const existing = seenKeyMap.get(sessionKey);
-        const existingScore = (existing.autoTimedOut ? 0 : 2) + (existing.workedMinutes || 0) + (existing.isManual ? 1 : 0);
-        const currentScore = (rec.autoTimedOut ? 0 : 2) + (rec.workedMinutes || 0) + (rec.isManual ? 1 : 0);
-        if (currentScore >= existingScore) {
-          seenKeyMap.set(sessionKey, rec);
+        const existingUpdated = existing.updatedAt || 0;
+        const currentUpdated = rec.updatedAt || 0;
+        if (currentUpdated !== existingUpdated) {
+          if (currentUpdated > existingUpdated) {
+            seenKeyMap.set(sessionKey, rec);
+          }
+        } else {
+          const existingScore = (existing.autoTimedOut ? 0 : 2) + (existing.workedMinutes || 0) + (existing.isManual ? 1 : 0);
+          const currentScore = (rec.autoTimedOut ? 0 : 2) + (rec.workedMinutes || 0) + (rec.isManual ? 1 : 0);
+          if (currentScore > existingScore) {
+            seenKeyMap.set(sessionKey, rec);
+          }
         }
       }
     });
@@ -1188,9 +1196,9 @@ class Store {
         }
         const missingOnServer = localRecords.some(lr => {
           if (!lr || !lr.developerId || !lr.date) return false;
-          return !serverRecords.some(sr => {
-            return (sr.id === lr.id) || (sr.developerId === lr.developerId && sr.date === lr.date);
-          });
+          const sr = serverRecords.find(r => (r.id === lr.id) || (r.developerId === lr.developerId && r.date === lr.date));
+          if (!sr) return true;
+          return (lr.updatedAt || 0) > (sr.updatedAt || 0);
         });
         if (missingOnServer) {
           needsServerPush = true;
@@ -1636,6 +1644,7 @@ class Store {
     if (!rec) return null;
 
     Object.assign(rec, updates);
+    rec.updatedAt = Date.now();
 
     // If startTime and endTime are updated, recalculate workedMinutes and totalEarnings with shift clamping & paid lunch
     if (updates.startTime && updates.endTime) {
@@ -1712,6 +1721,7 @@ class Store {
     const req = this.state.requests.find(r => r.id === reqId);
     if (req) {
       req.status = status;
+      this.saveState();
 
       // Immediately recalculate matching attendance records when an Overtime request is approved/rejected
       if (req.type === 'Overtime' && Array.isArray(this.state.attendanceRecords)) {
