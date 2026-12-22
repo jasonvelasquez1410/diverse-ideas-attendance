@@ -1207,10 +1207,11 @@ class Store {
             // Preserve local active session unless server has a completed record matching this session
             if ((localDev.status === 'working' || localDev.status === 'break') && localDev.activeSession) {
               const localStart = localDev.activeSession.startTime;
+              const localStartDateStr = localStart ? this.getLocalDateStr(new Date(localStart)) : null;
               const hasCompleted = mergedRecords.some(
                 r => r.developerId === localDev.id && (
                   r.startTime === localStart ||
-                  (r.date && localStart && r.date === localStart.split('T')[0] && r.endTime)
+                  (r.date && localStartDateStr && r.date === localStartDateStr && r.endTime)
                 ) && r.endTime
               );
               if (!hasCompleted) {
