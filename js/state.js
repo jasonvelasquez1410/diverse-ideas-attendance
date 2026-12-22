@@ -638,17 +638,10 @@ class Store {
     let effectiveEnd = end;
 
     if (!isSaturday) {
-      // 1. Early Time IN rule: Clamped to 09:00 AM (no early OT counted unless approved)
-      if (start < officialShiftStart) {
-        effectiveStart = officialShiftStart;
-      }
-
-      // 2. Late Time OUT rule: Allow making up late Time IN past official shift end up to a full regular shift (e.g. 8 hrs),
-      // and extend further if an approved Overtime request exists.
+      // Flexible shift rule: Allow early Time IN (e.g. 8:00 AM - 4:00 PM) and late Time IN make-up (e.g. 9:20 AM - 5:20 PM),
+      // capped at a full regular shift duration (e.g. 8 hrs) unless an approved Overtime request exists.
       const officialShiftDurationMs = Math.max(0, officialShiftEnd.getTime() - officialShiftStart.getTime());
-      const baseAllowedEnd = effectiveStart > officialShiftStart
-        ? new Date(effectiveStart.getTime() + officialShiftDurationMs)
-        : officialShiftEnd;
+      const baseAllowedEnd = new Date(effectiveStart.getTime() + officialShiftDurationMs);
       let allowedEnd = baseAllowedEnd;
 
       // Check for approved Overtime request
